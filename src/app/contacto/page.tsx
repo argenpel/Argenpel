@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { ContactForm } from "@/components/contact-form";
 import { LocationMap } from "@/components/sections/location-map";
 import { PageHero } from "@/components/sections/page-hero";
 import { VisitBanner } from "@/components/sections/shared-banners";
@@ -59,9 +60,6 @@ const contactChannels = [
   },
 ];
 
-const fieldClassName =
-  "contact-field min-h-12 w-full rounded-md border-0 border-b-2 border-brand bg-surface px-3 text-base text-ink outline-none transition-colors focus:border-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark focus-visible:outline-solid lg:min-h-[44px]";
-
 export default function ContactPage() {
   return (
     <main>
@@ -75,60 +73,7 @@ export default function ContactPage() {
 
       <section className="grid grid-cols-[minmax(0,1fr)] lg:mx-auto lg:min-h-[631px] lg:w-[calc(100%-2*var(--ap-page-gutter))] lg:max-w-[1259px] lg:grid-cols-[minmax(280px,510fr)_minmax(0,665fr)] lg:gap-x-[clamp(2rem,5.84vw,5.25rem)]">
         <div className="order-1 min-w-0 bg-[#e8edee] bg-linear-to-r from-border/35 to-border/35 lg:order-2 lg:bg-transparent lg:bg-none lg:py-7">
-          <form className="mx-auto w-full max-w-[665px] min-w-0 px-6 pt-[34px] pb-[45px] lg:mx-0 lg:min-h-[575px] lg:bg-border/35 lg:pt-[39px] lg:pr-[79px] lg:pb-[38px] lg:pl-[65px]">
-            <h2 className="min-h-[90px] max-w-[535px] text-xl leading-[30px] font-semibold lg:min-h-0 lg:w-[calc(100%+14px)] lg:text-2xl lg:leading-[31px]">
-              Contanos qué necesitás y te responderemos a la brevedad.
-            </h2>
-
-            <div className="mt-[26px] grid gap-[25px] lg:mt-4 lg:gap-[14px]">
-              <label className="grid gap-[7px] text-sm leading-5 font-medium lg:gap-1 lg:text-base lg:font-semibold lg:tracking-[0.012em]">
-                Nombre y empresa
-                <input
-                  autoComplete="name"
-                  className={fieldClassName}
-                  name="name"
-                  type="text"
-                />
-              </label>
-              <label className="grid gap-[7px] text-sm leading-5 font-medium lg:gap-[3px] lg:text-base lg:font-semibold lg:tracking-[0.012em]">
-                Email
-                <input
-                  autoComplete="email"
-                  className={cn(fieldClassName, "lg:min-h-[43px]")}
-                  name="email"
-                  type="email"
-                />
-              </label>
-              <label className="grid gap-[7px] text-sm leading-5 font-medium lg:gap-1 lg:text-base lg:font-semibold lg:tracking-[0.012em]">
-                Teléfono
-                <input
-                  autoComplete="tel"
-                  className={cn(fieldClassName, "lg:min-h-[43px]")}
-                  name="phone"
-                  type="tel"
-                />
-              </label>
-              <label className="grid gap-[7px] text-sm leading-5 font-medium lg:gap-[3px] lg:text-base lg:font-semibold lg:tracking-[0.012em]">
-                Mensaje / comentario
-                <textarea
-                  className={cn(
-                    fieldClassName,
-                    "min-h-[107px] resize-y py-3 lg:min-h-[84px]",
-                  )}
-                  name="message"
-                />
-              </label>
-            </div>
-
-            <button
-              aria-disabled="true"
-              className="mt-[30px] inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center rounded-full bg-brand px-7 text-sm leading-5 font-medium text-surface lg:mt-[22px] lg:ml-auto lg:flex lg:w-[207px] lg:px-6 lg:text-base lg:font-semibold lg:tracking-[0.012em] lg:whitespace-nowrap"
-              title="El envío se habilitará al definir el canal de recepción"
-              type="button"
-            >
-              ENVIAR CONSULTA
-            </button>
-          </form>
+          <ContactForm />
         </div>
 
         <aside className="order-2 min-h-[168px] min-w-0 bg-brand px-6 pt-9 pb-10 text-surface lg:relative lg:isolate lg:order-1 lg:py-12 lg:pr-8 lg:pl-[15px] lg:before:absolute lg:before:inset-y-0 lg:before:right-0 lg:before:-z-10 lg:before:w-screen lg:before:bg-brand">

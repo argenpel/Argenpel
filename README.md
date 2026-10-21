@@ -54,6 +54,11 @@ pasos en cada push a `main` y en cada pull request.
   Un clic, Enter o Espacio permite pausar y reanudar sin controles visibles.
   Con movimiento reducido, espera una interacción para comenzar.
 
+## Formulario de contacto
+
+La preparación del formulario y la conexión de correo pendiente se documentan en
+`docs/contact-form.md`.
+
 ## Despliegue
 
 El sitio se despliega en Vercel desde `main`.
