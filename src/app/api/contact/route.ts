@@ -3,11 +3,17 @@ import { validateContactInquiry, type ContactResponse } from "@/lib/contact";
 import { contactDelivery } from "@/lib/contact-delivery";
 
 const maxBodyBytes = 32 * 1024;
+const requestKeyPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function reply(body: ContactResponse, status: number) {
+function reply(
+  body: ContactResponse,
+  status: number,
+  headers?: Record<string, string>,
+) {
   return Response.json(body, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: { ...headers, "Cache-Control": "no-store" },
   });
 }
 
@@ -103,14 +109,40 @@ export async function POST(request: Request) {
     );
   }
 
+  const idempotencyKey = request.headers.get("idempotency-key");
+
+  if (!idempotencyKey || !requestKeyPattern.test(idempotencyKey)) {
+    return reply(
+      {
+        status: "error",
+        message:
+          "No pudimos identificar la consulta. Actualizá la página y volvé a intentarlo.",
+      },
+      400,
+    );
+  }
+
   try {
     const delivery = await contactDelivery.send({
       to: companyLinks.email.address,
       replyTo: result.data.email,
       inquiry: result.data,
+      idempotencyKey: idempotencyKey.toLowerCase(),
     });
 
     if (delivery.status === "sent") return reply({ status: "sent" }, 200);
+
+    if (delivery.status === "rate_limited") {
+      return reply(
+        {
+          status: "error",
+          message:
+            "El servicio de envío alcanzó su límite temporal. Esperá unos minutos y volvé a intentarlo, o escribinos por email.",
+        },
+        429,
+        { "Retry-After": "60" },
+      );
+    }
 
     return reply(
       {
@@ -125,7 +157,7 @@ export async function POST(request: Request) {
       {
         status: "error",
         message:
-          "No pudimos confirmar el envío. Conservamos tus datos para que puedas volver a intentarlo.",
+          "No pudimos confirmar el envío. Tus datos siguen en el formulario para que puedas volver a intentarlo.",
       },
       502,
     );

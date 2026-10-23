@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/contact/route";
 import { contactDelivery } from "@/lib/contact-delivery";
@@ -10,19 +10,32 @@ const inquiry = {
   message: "Quisiera consultar por bobinas industriales.",
   website: "",
 };
+const requestKey = "1ab39e81-f762-44f0-967d-adc421b7326e";
 
 function request(
   input: unknown = inquiry,
-  origin = "https://www.argenpel.com.ar",
+  origin = "https://argen-pel.com.ar",
 ) {
-  return new Request("https://www.argenpel.com.ar/api/contact", {
+  return new Request("https://argen-pel.com.ar/api/contact", {
     method: "POST",
-    headers: { "Content-Type": "application/json", Origin: origin },
+    headers: {
+      "Content-Type": "application/json",
+      Origin: origin,
+      "Idempotency-Key": requestKey,
+    },
     body: JSON.stringify(input),
   });
 }
 
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => {
+  vi.stubEnv("RESEND_API_KEY", "");
+  vi.stubEnv("RESEND_EMAIL_DOMAIN", "");
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 describe("POST /api/contact", () => {
   it("reports unavailable without acknowledging or storing a real delivery", async () => {
@@ -54,6 +67,7 @@ describe("POST /api/contact", () => {
         phone: "",
         message: inquiry.message,
       },
+      idempotencyKey: requestKey,
     });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: "sent" });
@@ -91,9 +105,10 @@ describe("POST /api/contact", () => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Host: "www.argenpel.com.ar",
+        Host: "argen-pel.com.ar",
         "X-Forwarded-Proto": "https",
-        Origin: "https://www.argenpel.com.ar",
+        Origin: "https://argen-pel.com.ar",
+        "Idempotency-Key": requestKey,
       },
       body: JSON.stringify(inquiry),
     };
@@ -107,6 +122,45 @@ describe("POST /api/contact", () => {
       (await POST(new Request("http://localhost:3000/api/contact", init)))
         .status,
     ).toBe(403);
+  });
+
+  it.each([null, "", "invalid", "a".repeat(257)])(
+    "rejects an invalid request key (%s) before attempting delivery",
+    async (key) => {
+      const send = vi.spyOn(contactDelivery, "send");
+      const req = request();
+      if (key === null) req.headers.delete("Idempotency-Key");
+      else req.headers.set("Idempotency-Key", key);
+
+      expect((await POST(req)).status).toBe(400);
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
+
+  it("preserves a canonical request key across a retry after an uncertain delivery", async () => {
+    const send = vi
+      .spyOn(contactDelivery, "send")
+      .mockRejectedValueOnce(new Error("timeout"))
+      .mockResolvedValueOnce({ status: "sent" });
+    const first = request();
+    first.headers.set("Idempotency-Key", requestKey.toUpperCase());
+
+    expect((await POST(first)).status).toBe(502);
+    expect((await POST(request())).status).toBe(200);
+    expect(send.mock.calls[0][0]).toEqual(send.mock.calls[1][0]);
+    expect(send.mock.calls[0][0].idempotencyKey).toBe(requestKey);
+  });
+
+  it("reports a provider rate limit without acknowledging delivery", async () => {
+    vi.spyOn(contactDelivery, "send").mockResolvedValue({
+      status: "rate_limited",
+    });
+    const response = await POST(request());
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toMatchObject({ status: "error" });
   });
 
   it("rejects unsupported content types and invalid JSON", async () => {

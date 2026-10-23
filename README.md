@@ -56,8 +56,8 @@ pasos en cada push a `main` y en cada pull request.
 
 ## Formulario de contacto
 
-La preparación del formulario y la conexión de correo pendiente se documentan en
-`docs/contact-form.md`.
+La conexión del formulario con Resend, sus variables privadas y los pasos de
+activación se documentan en `docs/contact-form.md`.
 
 ## Despliegue
 

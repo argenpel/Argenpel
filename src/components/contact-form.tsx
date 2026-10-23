@@ -42,6 +42,7 @@ export function ContactForm() {
     message: "",
   });
   const submitting = useRef(false);
+  const retrySubmission = useRef<{ body: string; key: string } | null>(null);
   const pending = feedback.kind === "sending";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -68,16 +69,41 @@ export function ContactForm() {
     const timeout = setTimeout(() => controller.abort(), 15_000);
 
     try {
+      const body = JSON.stringify({
+        ...validation.data,
+        website: values.website,
+      });
+
+      // Retry the same inquiry with the same key after an uncertain response.
+      if (retrySubmission.current?.body !== body) {
+        retrySubmission.current = { body, key: crypto.randomUUID() };
+      }
+
       const response = await fetch("/api/contact", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...validation.data, website: values.website }),
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": retrySubmission.current.key,
+        },
+        body,
         signal: controller.signal,
       });
+
+      // Firewall rate limits can return a non-JSON response before the API runs.
+      if (response.status === 429) {
+        setFeedback({
+          kind: "error",
+          message:
+            "El envío alcanzó un límite temporal. Esperá unos minutos y volvé a intentarlo, o escribinos por email. Tus datos siguen en el formulario.",
+        });
+        return;
+      }
+
       const result: ContactResponse = await response.json();
 
       if (response.ok && result.status === "sent") {
         form.reset();
+        retrySubmission.current = null;
         setFeedback({
           kind: "success",
           message: "Tu consulta fue enviada. Te responderemos a la brevedad.",
