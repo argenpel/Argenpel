@@ -60,7 +60,9 @@ export function HeaderContactLinks({
       {links.map(({ key, label, href }) => (
         <li key={key}>
           <a
-            aria-label={label}
+            aria-label={
+              key === "email" ? label : `${label} (abre en una nueva pestaña)`
+            }
             className={cn(
               "flex h-11 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
               variant === "menu"
@@ -73,9 +75,11 @@ export function HeaderContactLinks({
               variant === "footer" && footerIconPosition[key],
             )}
             href={href}
+            rel={key === "email" ? undefined : "noopener noreferrer"}
             style={
               variant === "menu" ? { left: menuIconCenters[key] } : undefined
             }
+            target={key === "email" ? undefined : "_blank"}
           >
             <span
               aria-hidden="true"
