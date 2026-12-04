@@ -83,10 +83,18 @@ export default function ContactPage() {
           <div className="mt-[18px] flex justify-center gap-[39px] lg:hidden">
             {contactChannels.map((channel) => (
               <a
-                aria-label={`Contactar por ${channel.label}`}
+                aria-label={
+                  channel.key === "email"
+                    ? `Contactar por ${channel.label}`
+                    : `Contactar por ${channel.label} (abre en una nueva pestaña)`
+                }
                 className="flex size-11 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-surface"
                 href={channel.links[0].href}
                 key={channel.key}
+                rel={
+                  channel.key === "email" ? undefined : "noopener noreferrer"
+                }
+                target={channel.key === "email" ? undefined : "_blank"}
               >
                 <span
                   aria-hidden="true"
@@ -145,6 +153,14 @@ export default function ContactPage() {
                         <a
                           className="break-words hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-surface"
                           href={link.href}
+                          rel={
+                            channel.key === "email"
+                              ? undefined
+                              : "noopener noreferrer"
+                          }
+                          target={
+                            channel.key === "email" ? undefined : "_blank"
+                          }
                         >
                           {link.label}
                         </a>
