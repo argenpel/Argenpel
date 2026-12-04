@@ -12,14 +12,14 @@ describe("portfolio frame policy", () => {
     "/productos/toalla-intercalada",
     "/productos/toalla-en-rollo",
     "/productos/bobina-industrial",
-  ])("allows only VALMA to embed %s", async (path) => {
+  ])("allows only VALMA and VNT to embed %s", async (path) => {
     const response = await unstable_getResponseFromNextConfig({
       url: `https://argen-pel.com.ar${path}`,
       nextConfig,
     });
 
     expect(response.headers.get("Content-Security-Policy")).toBe(
-      "frame-ancestors https://valmagraphic.com",
+      "frame-ancestors https://valmagraphic.com https://vntagencia.com",
     );
     expect(response.headers.has("X-Frame-Options")).toBe(false);
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
