@@ -64,3 +64,20 @@ body {
     right: 20px;
   }
 }
+
+/* The portfolio frame scrolls normally without the distracting native bar. */
+html[data-portfolio-frame="true"] {
+  scrollbar-width: none;
+}
+
+html[data-portfolio-frame="true"]::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-portfolio-frame="true"] form[data-site-contact] {
+  visibility: hidden;
+}
+
+[data-readonly-contact] textarea {
+  resize: none;
+}

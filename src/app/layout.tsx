@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 
 import { SiteFooter } from "@/components/layout/site-footer";
+import { PortfolioFrame } from "@/components/portfolio-frame";
 import { companyName } from "@/data/company";
 import { baseOpenGraph } from "@/lib/metadata";
 import { isIndexable, siteDescription, siteUrl } from "@/lib/site";
@@ -34,7 +35,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
+    <html lang="es" suppressHydrationWarning>
+      <head>
+        <PortfolioFrame />
+      </head>
       <body className={`${inter.variable} bg-surface text-ink antialiased`}>
         {children}
         <SiteFooter />

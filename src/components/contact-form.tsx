@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { companyLinks } from "@/data/company";
 import {
@@ -14,6 +14,18 @@ import { cn } from "@/lib/utils";
 
 const fieldClassName =
   "contact-field min-h-12 w-full rounded-md border-0 border-b-2 border-brand bg-surface px-3 text-base text-ink outline-none transition-colors focus:border-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark focus-visible:outline-solid";
+
+function subscribeToFrame() {
+  return () => {};
+}
+
+function isInPortfolioFrame() {
+  return window.self !== window.top;
+}
+
+function standaloneOnServer() {
+  return false;
+}
 
 function FieldError({
   field,
@@ -33,6 +45,11 @@ function FieldError({
 }
 
 export function ContactForm() {
+  const readOnly = useSyncExternalStore(
+    subscribeToFrame,
+    isInPortfolioFrame,
+    standaloneOnServer,
+  );
   const [errors, setErrors] = useState<ContactErrors>({});
   const [feedback, setFeedback] = useState<{
     kind: "idle" | "sending" | "success" | "error";
@@ -47,7 +64,7 @@ export function ContactForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (isInPortfolioFrame() || submitting.current) return;
 
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
@@ -137,26 +154,20 @@ export function ContactForm() {
     };
   }
 
-  return (
-    <form
-      action="/api/contact"
-      aria-busy={pending}
-      aria-labelledby="contact-form-heading"
-      className="mx-auto w-full max-w-[665px] min-w-0 px-6 pt-[34px] pb-[45px] lg:mx-0 lg:min-h-[575px] lg:bg-border/35 lg:pt-[39px] lg:pr-[79px] lg:pb-[38px] lg:pl-[65px]"
-      noValidate
-      method="post"
-      onSubmit={handleSubmit}
-    >
+  const fields = (
+    <>
       <h2
         className="min-h-[90px] max-w-[535px] text-xl leading-[30px] font-semibold lg:min-h-0 lg:w-[calc(100%+14px)] lg:text-2xl lg:leading-[31px]"
         id="contact-form-heading"
       >
-        Contanos qué necesitás y te responderemos a la brevedad.
+        {readOnly
+          ? "Contacto · Vista de solo lectura"
+          : "Contanos qué necesitás y te responderemos a la brevedad."}
       </h2>
 
       <fieldset
         className="mt-[26px] grid min-w-0 gap-[25px] lg:mt-4 lg:gap-[14px]"
-        disabled={pending}
+        disabled={readOnly || pending}
       >
         <label className="grid gap-[7px] text-sm leading-5 font-medium lg:gap-1 lg:text-base lg:font-semibold lg:tracking-[0.012em]">
           Nombre y empresa
@@ -221,7 +232,44 @@ export function ContactForm() {
           />
         </div>
       </fieldset>
+    </>
+  );
 
+  if (readOnly) {
+    return (
+      <section
+        aria-labelledby="contact-form-heading"
+        className="mx-auto w-full max-w-[665px] min-w-0 px-6 pt-[34px] pb-[45px] lg:mx-0 lg:min-h-[575px] lg:bg-border/35 lg:pt-[39px] lg:pr-[79px] lg:pb-[38px] lg:pl-[65px]"
+        data-readonly-contact
+      >
+        {fields}
+        <p className="mt-4 text-sm leading-5 text-ink">
+          Los campos no se pueden completar en el visor.
+        </p>
+        <a
+          className="mt-3 inline-flex min-h-12 items-center rounded-full bg-brand px-7 text-sm font-medium text-surface focus-visible:outline-2 focus-visible:outline-offset-2"
+          href="https://argen-pel.com.ar/contacto"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Abrir contacto en Argen Pel <span aria-hidden="true">&nbsp;↗</span>
+        </a>
+      </section>
+    );
+  }
+
+  return (
+    <form
+      action="/api/contact"
+      data-site-contact
+      aria-busy={pending}
+      aria-labelledby="contact-form-heading"
+      className="mx-auto w-full max-w-[665px] min-w-0 px-6 pt-[34px] pb-[45px] lg:mx-0 lg:min-h-[575px] lg:bg-border/35 lg:pt-[39px] lg:pr-[79px] lg:pb-[38px] lg:pl-[65px]"
+      noValidate
+      method="post"
+      onSubmit={handleSubmit}
+    >
+      {fields}
       <button
         className="mt-[30px] inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-7 text-sm leading-5 font-medium text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark focus-visible:outline-solid disabled:cursor-wait disabled:opacity-70 lg:mt-[22px] lg:ml-auto lg:flex lg:w-[207px] lg:px-6 lg:text-base lg:font-semibold lg:tracking-[0.012em] lg:whitespace-nowrap"
         disabled={pending}
